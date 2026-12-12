@@ -33,9 +33,9 @@ form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1
 label{font-size:.8rem;color:var(--mute);display:block;margin-bottom:3px}
 input,select,button{font:inherit;color:var(--text)}
 input[type=text],input[type=date],input[type=number],input:not([type]),select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.types{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;grid-column:1/-1}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;grid-column:1/-1}
 .types input{display:none}
-.types label{margin:0;text-align:center;padding:9px 4px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;color:var(--text);font-size:.9rem}
+.types label{margin:0;text-align:center;padding:6px 2px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;color:var(--text);font-size:.72rem;line-height:1.25}
 .types input:checked+label.t-in{background:var(--inbg);border-color:var(--in);color:var(--in);font-weight:600}
 .types input:checked+label.t-out,.types input:checked+label.t-done{background:var(--outbg);border-color:var(--out);color:var(--out);font-weight:600}
 .types input:checked+label.t-pen{background:var(--pendbg);border-color:var(--pend);color:var(--pend);font-weight:600}
@@ -65,6 +65,7 @@ form[hidden]{display:none}#tf{margin-top:12px}
 .flip.on .back{pointer-events:auto}.flip.on .front{pointer-events:none}
 .fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.fh h2{margin:0}
 .fl{background:none;border:0;color:var(--acc);font-weight:600;font-size:.85rem;cursor:pointer;padding:4px 0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo>div{min-width:0}
 @media(prefers-reduced-motion:reduce){.flipin{transition:none}}
 .add{grid-column:1/-1;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px;font-weight:600;cursor:pointer}
 .msg{grid-column:1/-1;color:var(--out);font-size:.85rem;min-height:1em}
@@ -102,16 +103,16 @@ form[hidden]{display:none}#tf{margin-top:12px}
     <div class="fh"><h2>เพิ่มรายการ</h2><button type="button" class="fl" id="toT">🔁 โอนย้าย ⟲</button></div>
     <form id="f">
       <div class="types">
-        <input type="radio" name="type" id="r1" value="in" checked><label class="t-in" for="r1">⬆ รายรับ</label>
-        <input type="radio" name="type" id="r2" value="out"><label class="t-out" for="r2">⬇ รายจ่าย</label>
-        <input type="radio" name="type" id="r3" value="pending"><label class="t-pen" for="r3">⏳ รอดำเนินการ</label>
-        <input type="radio" name="type" id="r4" value="done"><label class="t-done" for="r4">✅ ดำเนินการแล้ว</label>
+        <input type="radio" name="type" id="r1" value="in" checked><label class="t-in" for="r1">⬆<br>รายรับ</label>
+        <input type="radio" name="type" id="r2" value="out"><label class="t-out" for="r2">⬇<br>รายจ่าย</label>
+        <input type="radio" name="type" id="r3" value="pending"><label class="t-pen" for="r3">⏳<br>รอดำเนินการ</label>
+        <input type="radio" name="type" id="r4" value="done"><label class="t-done" for="r4">✅<br>ดำเนินการแล้ว</label>
       </div>
       <div class="bigamt"><label for="amount">จำนวนเงิน (บาท)</label><input id="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required></div>
       <div class="full"><label>ธนาคาร</label><div class="pick" id="bankPick"></div></div>
-      <div><label for="date">วันที่</label><input type="date" id="date" required></div>
-      <div><label for="desc">รายการ</label><select id="desc"></select></div>
-      <div class="full"><label for="note">หมายเหตุ</label><input id="note" placeholder="ไม่บังคับ"></div>
+      <div class="full duo"><div><label for="date">วันที่</label><input type="date" id="date" required></div>
+      <div><label for="desc">รายการ</label><select id="desc"></select></div></div>
+      <div class="full"><button type="button" class="fl" id="noteBtn">+ หมายเหตุ</button><input id="note" placeholder="หมายเหตุ" hidden></div>
       <button class="add" type="submit">+ บันทึก</button>
     </form>
   </div>
@@ -167,12 +168,12 @@ $('date').value=today();$('tdate').value=today();
 function stats(b){
   let i=0,o=0,p=0,d=0,ti=0,to=0;
   items.forEach(x=>{
-    if(x.type==='transfer'){if(x.to===b)ti+=x.amount;if(x.from===b)to+=x.amount;return}
+    if(x.type==='transfer'){if(x.to===b)i+=x.amount;if(x.from===b)o+=x.amount;return}
     if(x.bank!==b)return;
     if(x.type==='in')i+=x.amount;else if(x.type==='out'){o+=x.amount;if(x.done)d+=x.amount}else p+=x.amount;
   });
   const mv=Math.min(p,d);p-=mv;i+=mv;
-  const bs=base[b]||0,tr=ti-to;
+  const bs=base[b]||0,tr=0;
   return{i,o,p,tr,bs,net:bs+i+p-o+tr};
 }
 const cls=n=>n>0?'pos':n<0?'neg':'';
@@ -182,7 +183,7 @@ function render(){
   $('banks').innerHTML=BANKS.map((b,k)=>{const s=S[k];
     return `<div class="bank"><div class="name"><span class="dot" style="background:${COL[k]}"></span>${b}</div><button type="button" class="x ${armed===b?'arm':''}" data-clr="${b}" aria-label="ล้างข้อมูล ${b}">${armed===b?'ล้างเลย?':'✕'}</button>
       <div class="net ${cls(s.net)}">${fmt(s.net)}</div>
-      <div class="sub"><span class="pos" title="รับ">+${fmt(s.i)}</span><span class="neg" title="จ่าย">−${fmt(s.o)}</span><span class="pen" title="รอดำเนินการ">⏳${fmt(s.p)}</span>${s.tr?`<span class="tr" title="โอนย้ายสุทธิ">⇄${s.tr>0?'+':'−'}${fmt(Math.abs(s.tr))}</span>`:''}</div></div>`;
+      <div class="sub"><span class="pos" title="รับ">+${fmt(s.i)}</span><span class="neg" title="จ่าย">−${fmt(s.o)}</span><span class="pen" title="รอดำเนินการ">⏳${fmt(s.p)}</span></div></div>`;
   }).join('');
   const t=S.reduce((a,s)=>({i:a.i+s.i,o:a.o+s.o,p:a.p+s.p,net:a.net+s.net}),{i:0,o:0,p:0,net:0});
   $('totNet').textContent=fmt(t.net);$('totNet').className='big '+cls(t.net);
@@ -209,7 +210,7 @@ $('f').addEventListener('submit',e=>{
   if(!(amount>0))return;
   const ty=val('type');
   items.push({id:Date.now(),date:$('date').value,bank:val('bank'),desc:$('desc').value,note:$('note').value.trim(),amount,type:ty==='done'?'out':ty,done:ty==='done'});
-  save();$('note').value='';$('amount').value='';render();$('amount').focus();
+  save();$('note').value='';$('note').hidden=true;$('noteBtn').hidden=false;$('amount').value='';render();$('amount').focus();
 });
 $('tf').addEventListener('submit',e=>{
   e.preventDefault();
@@ -226,6 +227,7 @@ $('toT').onclick=()=>setT(true);$('toA').onclick=()=>setT(false);
 $('banks').addEventListener('click',e=>{const b=e.target.dataset.clr;if(!b)return;clearTimeout(armT);
   if(armed===b){armed=null;items=items.filter(x=>x.type==='transfer'?(x.from!==b&&x.to!==b):x.bank!==b);delete base[b];save();render()}
   else{armed=b;armT=setTimeout(()=>{armed=null;render()},4000);render()}});
+$('noteBtn').onclick=()=>{$('note').hidden=false;$('noteBtn').hidden=true;$('note').focus()};
 $('filter').addEventListener('click',e=>{const b=e.target.dataset.b;if(b){sel=b;render()}});
 $('list').addEventListener('click',e=>{const d=e.target.dataset;if(d.del){items=items.filter(x=>x.id!=d.del);save();render()}});
 function twoStep(btn,label,fn){let t;btn.addEventListener('click',()=>{
