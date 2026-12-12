@@ -182,7 +182,7 @@ function render(){
   $('banks').innerHTML=BANKS.map((b,k)=>{const s=S[k];
     return `<div class="bank"><div class="name"><span class="dot" style="background:${COL[k]}"></span>${b}</div><button type="button" class="x ${armed===b?'arm':''}" data-clr="${b}" aria-label="ล้างข้อมูล ${b}">${armed===b?'ล้างเลย?':'✕'}</button>
       <div class="net ${cls(s.net)}">${fmt(s.net)}</div>
-      <div class="sub"><span class="pos" title="รับ">+${fmt(s.i)}</span><span class="neg" title="จ่าย">−${fmt(s.o)}</span><span class="pen" title="รอดำเนินการ">⏳${fmt(s.p)}</span>${s.tr?`<span class="tr" title="โอนย้ายสุทธิ">⇄${s.tr>0?'+':'−'}${fmt(Math.abs(s.tr))}</span>`:''}${s.bs?`<span title="ยอดตั้งต้น">ตั้งต้น ${fmt(s.bs)}</span>`:''}</div></div>`;
+      <div class="sub"><span class="pos" title="รับ">+${fmt(s.i)}</span><span class="neg" title="จ่าย">−${fmt(s.o)}</span><span class="pen" title="รอดำเนินการ">⏳${fmt(s.p)}</span>${s.tr?`<span class="tr" title="โอนย้ายสุทธิ">⇄${s.tr>0?'+':'−'}${fmt(Math.abs(s.tr))}</span>`:''}</div></div>`;
   }).join('');
   const t=S.reduce((a,s)=>({i:a.i+s.i,o:a.o+s.o,p:a.p+s.p,net:a.net+s.net}),{i:0,o:0,p:0,net:0});
   $('totNet').textContent=fmt(t.net);$('totNet').className='big '+cls(t.net);
@@ -216,6 +216,7 @@ $('tf').addEventListener('submit',e=>{
   const amount=parseFloat($('tamount').value),from=val('from'),to=val('to');
   if(from===to){$('trMsg').textContent='เลือกธนาคารต้นทางและปลายทางให้ต่างกัน';return}
   if(!(amount>0))return;
+  const bal=stats(from).net;if(amount>bal+0.005){$('trMsg').textContent='ยอดเงินใน '+from+' ไม่พอ (คงเหลือ '+fmt(Math.max(0,bal))+' บาท)';return}
   $('trMsg').textContent='';
   items.push({id:Date.now(),type:'transfer',date:$('tdate').value,from,to,amount,note:$('tnote').value.trim()});
   save();$('tnote').value='';$('tamount').value='';render();
