@@ -58,7 +58,7 @@ input[type=text],input[type=date],input[type=number],input:not([type]),select{wi
 form[hidden]{display:none}#tf{margin-top:12px}
 .seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;padding:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .flip{position:relative;z-index:2;margin-bottom:14px;perspective:1200px}
-.flipin{display:grid;transition:transform .6s;transform-style:preserve-3d}
+.flipin{display:grid;transform-style:preserve-3d}
 .flip.on .flipin{transform:rotateY(180deg)}
 .face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;margin-bottom:0}
 .back{transform:rotateY(180deg);pointer-events:none}
@@ -218,7 +218,7 @@ $('tf').addEventListener('submit',e=>{
   if(!(amount>0))return;
   $('trMsg').textContent='';
   items.push({id:Date.now(),type:'transfer',date:$('tdate').value,from,to,amount,note:$('tnote').value.trim()});
-  save();$('tnote').value='';$('tamount').value='';setT(false);render();
+  save();$('tnote').value='';$('tamount').value='';render();
 });
 function setT(o){$('flip').classList.toggle('on',o)}
 $('toT').onclick=()=>setT(true);$('toA').onclick=()=>setT(false);
