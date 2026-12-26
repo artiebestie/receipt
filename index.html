@@ -68,7 +68,8 @@ form[hidden]{display:none}#tf{margin-top:12px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo>div{min-width:0}
 @media(prefers-reduced-motion:reduce){.flipin{transition:none}}
 .add{grid-column:1/-1;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px;font-weight:600;cursor:pointer}
-.msg{grid-column:1/-1;color:var(--out);font-size:.85rem;min-height:1em}
+.msg{grid-column:1/-1;color:var(--out);font-size:.85rem}.msg:empty{display:none}
+.chk{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--text);margin:0}[hidden]{display:none!important}
 .filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:4px 12px;font-size:.85rem;cursor:pointer}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -109,10 +110,12 @@ form[hidden]{display:none}#tf{margin-top:12px}
         <input type="radio" name="type" id="r4" value="done"><label class="t-done" for="r4">✅<br>ดำเนินการแล้ว</label>
       </div>
       <div class="bigamt"><label for="amount">จำนวนเงิน (บาท)</label><input id="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required></div>
+      <label class="chk" id="mvWrap" hidden><input type="checkbox" id="mv"> ย้ายจากยอดเงินที่มี</label>
       <div class="full"><label>ธนาคาร</label><div class="pick" id="bankPick"></div></div>
       <div class="full duo"><div><label for="date">วันที่</label><input type="date" id="date" required></div>
       <div><label for="desc">รายการ</label><select id="desc"></select></div></div>
       <div class="full"><button type="button" class="fl" id="noteBtn">+ หมายเหตุ</button><input id="note" placeholder="หมายเหตุ" hidden></div>
+      <div class="msg" id="addMsg"></div>
       <button class="add" type="submit">+ บันทึก</button>
     </form>
   </div>
@@ -170,7 +173,7 @@ function stats(b){
   items.forEach(x=>{
     if(x.type==='transfer'){if(x.to===b)i+=x.amount;if(x.from===b)o+=x.amount;return}
     if(x.bank!==b)return;
-    if(x.type==='in')i+=x.amount;else if(x.type==='out'){o+=x.amount;if(x.done)d+=x.amount}else p+=x.amount;
+    if(x.type==='in')i+=x.amount;else if(x.type==='out'){o+=x.amount;if(x.done)d+=x.amount}else{p+=x.amount;if(x.moved)o+=x.amount}
   });
   const mv=Math.min(p,d);p-=mv;i+=mv;
   const bs=base[b]||0,tr=0;
@@ -183,7 +186,7 @@ function render(){
   $('banks').innerHTML=BANKS.map((b,k)=>{const s=S[k];
     return `<div class="bank"><div class="name"><span class="dot" style="background:${COL[k]}"></span>${b}</div><button type="button" class="x ${armed===b?'arm':''}" data-clr="${b}" aria-label="ล้างข้อมูล ${b}">${armed===b?'ล้างเลย?':'✕'}</button>
       <div class="net ${cls(s.net)}">${fmt(s.net)}</div>
-      <div class="sub"><span class="pos" title="รับ">+${fmt(s.i)}</span><span class="neg" title="จ่าย">−${fmt(s.o)}</span><span class="pen" title="รอดำเนินการ">⏳${fmt(s.p)}</span></div></div>`;
+      <div class="sub"><span title="ยอดเงินคงเหลือจริง (หักรอดำเนินการแล้ว)">คงเหลือ ${fmt(s.net-s.p)}</span><span class="pen" title="รอดำเนินการ">⏳ รอดำเนินการ ${fmt(s.p)}</span></div></div>`;
   }).join('');
   const t=S.reduce((a,s)=>({i:a.i+s.i,o:a.o+s.o,p:a.p+s.p,net:a.net+s.net}),{i:0,o:0,p:0,net:0});
   $('totNet').textContent=fmt(t.net);$('totNet').className='big '+cls(t.net);
@@ -199,7 +202,7 @@ function render(){
     const tg=tf?'tr':x.type==='in'?'in':x.type==='out'?'out':'pen';
     const title=tf?`โอน ${esc(x.from)} → ${esc(x.to)}`:esc(x.desc);
     return `<div class="item"><div class="info"><div class="t">${title}<span class="tag ${tg}">${tf?'โอนย้าย':typeLabel[x.type]}</span></div>
-      <div class="s">${x.date}${tf?'':' · '+x.bank}</div>${x.note?`<div class="s">📝 ${esc(x.note)}</div>`:''}
+      <div class="s">${x.date}${tf?'':' · '+x.bank}</div>${x.note?`<div class="s">📝 ${esc(x.note)}</div>`:''}${x.moved?'<div class="s">↪ ย้ายจากยอดเงินที่มี</div>':''}
       </div><div class="amt ${c}">${sign}${fmt(x.amount)}</div><button class="del" data-del="${x.id}" aria-label="ลบ">✕</button></div>`;
   }).join(''):'<div class="empty">ยังไม่มีรายการ</div>')+(all.length>10?`<div class="empty">แสดง 10 จาก ${all.length} รายการล่าสุด</div>`:'');
 }
@@ -209,15 +212,18 @@ $('f').addEventListener('submit',e=>{
   const amount=parseFloat($('amount').value);
   if(!(amount>0))return;
   const ty=val('type');
-  items.push({id:Date.now(),date:$('date').value,bank:val('bank'),desc:$('desc').value,note:$('note').value.trim(),amount,type:ty==='done'?'out':ty,done:ty==='done'});
-  save();$('note').value='';$('note').hidden=true;$('noteBtn').hidden=false;$('amount').value='';render();$('amount').focus();
+  const moved=ty==='pending'&&$('mv').checked,bk=val('bank');
+  if(moved){const st=stats(bk),av=st.net-st.p;if(amount>av+0.005){$('addMsg').textContent='ยอดเงินคงเหลือใน '+bk+' ไม่พอ (คงเหลือ '+fmt(Math.max(0,av))+' บาท)';return}}
+  $('addMsg').textContent='';
+  items.push({id:Date.now(),moved,date:$('date').value,bank:val('bank'),desc:$('desc').value,note:$('note').value.trim(),amount,type:ty==='done'?'out':ty,done:ty==='done'});
+  save();$('mv').checked=false;$('mvWrap').hidden=true;$('note').value='';$('note').hidden=true;$('noteBtn').hidden=false;$('amount').value='';render();$('amount').focus();
 });
 $('tf').addEventListener('submit',e=>{
   e.preventDefault();
   const amount=parseFloat($('tamount').value),from=val('from'),to=val('to');
   if(from===to){$('trMsg').textContent='เลือกธนาคารต้นทางและปลายทางให้ต่างกัน';return}
   if(!(amount>0))return;
-  const bal=stats(from).net;if(amount>bal+0.005){$('trMsg').textContent='ยอดเงินใน '+from+' ไม่พอ (คงเหลือ '+fmt(Math.max(0,bal))+' บาท)';return}
+  const st0=stats(from),bal=st0.net-st0.p;if(amount>bal+0.005){$('trMsg').textContent='ยอดเงินใน '+from+' ไม่พอ (คงเหลือ '+fmt(Math.max(0,bal))+' บาท)';return}
   $('trMsg').textContent='';
   items.push({id:Date.now(),type:'transfer',date:$('tdate').value,from,to,amount,note:$('tnote').value.trim()});
   save();$('tnote').value='';$('tamount').value='';render();
@@ -227,6 +233,7 @@ $('toT').onclick=()=>setT(true);$('toA').onclick=()=>setT(false);
 $('banks').addEventListener('click',e=>{const b=e.target.dataset.clr;if(!b)return;clearTimeout(armT);
   if(armed===b){armed=null;items=items.filter(x=>x.type==='transfer'?(x.from!==b&&x.to!==b):x.bank!==b);delete base[b];save();render()}
   else{armed=b;armT=setTimeout(()=>{armed=null;render()},4000);render()}});
+document.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener('change',()=>{const pd=val('type')==='pending';$('mvWrap').hidden=!pd;if(!pd)$('mv').checked=false;$('addMsg').textContent=''}));
 $('noteBtn').onclick=()=>{$('note').hidden=false;$('noteBtn').hidden=true;$('note').focus()};
 $('filter').addEventListener('click',e=>{const b=e.target.dataset.b;if(b){sel=b;render()}});
 $('list').addEventListener('click',e=>{const d=e.target.dataset;if(d.del){items=items.filter(x=>x.id!=d.del);save();render()}});
